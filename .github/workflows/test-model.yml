@@ -2,22 +2,44 @@ name: Test Model
 
 on:
   workflow_dispatch:
+    inputs:
+      training_run_id:
+        description: Run ID of a successful Train Model workflow
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      training_run_id:
+        description: Training run ID, defaults to the current run
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
 
 jobs:
   test-model:
     name: Test the Model
-    runs-on: ubuntu-22.04-arm-os # Custom ARM64 runner
+    runs-on: ubuntu-24.04-arm
     container:
-      image: armswdev/pytorch-arm-neoverse:r24.07-torch-2.3.0-openblas
+      image: armlimited/pytorch-arm-neoverse:r26.10-torch-2.15.0.dev20261001
       options: --user root
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      - name: Download artifacts
+      - name: Download trained model
         uses: actions/download-artifact@v4
         with:
           name: traffic_sign_net
-          run-id: 11331644497
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: models/
+          run-id: ${{ inputs.training_run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Run testing script
-        run: python scripts/test_model.py --model traffic_sign_net.pth
+        shell: bash
+        run: python -u scripts/test_model.py --model models/traffic_sign_net.pth | tee inference-report.txt
+      - name: Upload inference report
+        uses: actions/upload-artifact@v4
+        with:
+          name: inference-report
+          path: inference-report.txt

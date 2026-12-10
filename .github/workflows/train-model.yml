@@ -2,13 +2,14 @@ name: Train Model
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   train-model:
     name: Train the Model
-    runs-on: ubuntu-22.04-arm-os # Custom ARM64 runner
+    runs-on: ubuntu-24.04-arm
     container:
-      image: armswdev/pytorch-arm-neoverse:r24.07-torch-2.3.0-openblas
+      image: armlimited/pytorch-arm-neoverse:r26.10-torch-2.15.0.dev20261001
       options: --user root
     steps:
       - name: Checkout code
@@ -20,4 +21,5 @@ jobs:
         with:
           name: traffic_sign_net
           path: ${{ github.workspace }}/models/traffic_sign_net.pth
+          if-no-files-found: error
           retention-days: 5

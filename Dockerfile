@@ -1,16 +1,16 @@
-# Use the official PyTorch image as the base image
-FROM armswdev/pytorch-arm-neoverse:r24.07-torch-2.3.0-onednn-acl
+# Use the same Arm PyTorch image as the training and testing workflows
+FROM armlimited/pytorch-arm-neoverse:r26.10-torch-2.15.0.dev20261001
 
 # Set the working directory
 WORKDIR /app
 
 # Copy the necessary files
-COPY models/ /app/models/
+COPY models/traffic_sign_net.pth /app/models/traffic_sign_net.pth
 COPY scripts/ /app/scripts/
 COPY test-img.png /app/
 
 # Install any additional dependencies
-RUN pip install --no-cache-dir torch torchvision fastapi uvicorn python-multipart
+RUN python -m pip install --no-cache-dir fastapi uvicorn python-multipart
 
 # Expose the port the app will run on
 EXPOSE 8000
