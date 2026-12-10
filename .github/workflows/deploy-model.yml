@@ -1,25 +1,53 @@
-name: Deploy to DockerHub
+name: Deploy to Docker Hub
 
 on:
   workflow_dispatch:
- 
+    inputs:
+      training_run_id:
+        description: Run ID of a successful Train Model workflow
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      training_run_id:
+        description: Training run ID, defaults to the current run
+        required: false
+        type: string
+    secrets:
+      DOCKER_USERNAME:
+        required: true
+      DOCKER_PASSWORD:
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
 jobs:
   deploy-to-dockerhub:
-    runs-on: ubuntu-22.04-arm-os
-    name: Build and Push Docker Image to DockerHub
+    runs-on: ubuntu-24.04-arm
+    name: Build and Push Docker Image to Docker Hub
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+      - name: Download trained model
+        uses: actions/download-artifact@v4
+        with:
+          name: traffic_sign_net
+          path: models/
+          run-id: ${{ inputs.training_run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to DockerHub
+      - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and Push Docker Image
-        run: |
-          docker buildx build --platform linux/arm64 -t ${{ secrets.DOCKER_USERNAME }}/gtsrb-image:latest --push .
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+        run: docker buildx build --platform linux/arm64 -t "${DOCKER_USERNAME}/gtsrb-image:latest" --push .
